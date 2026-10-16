@@ -1,0 +1,12 @@
+# Computer Vision and Machine Learning Core
+opencv-python>=4.8.0.76,<5.0.0
+mediapipe==0.10.14
+numpy>=1.24.0,<2.0.0
+
+# User Interface and Data Handling
+streamlit>=1.32.0,<=1.35.0
+Pillow>=9.5.0
+pandas>=2.0.0
+
+# Testing Framework
+pytest>=7.4.0
