@@ -26,6 +26,7 @@ GESTURE_EMOJI_MAP: Dict[str, str] = {
     "FOUR FINGERS": "🖖",
     "NO HAND DETECTED": "🔍",
     "UNKNOWN GESTURE": "❓",
+    "ML MODEL MISSING": "⚠️",
 }
 
 NAV_PAGES = [
@@ -36,6 +37,8 @@ NAV_PAGES = [
     ("📖 Gesture Guide", "3D WebGL anatomical reference & rules"),
     ("⚙️ Settings", "Camera backend, resolution & tracking thresholds"),
     ("ℹ️ About Project", "System architecture & technical benchmarks"),
+    ("📸 Dataset Studio", "Collect webcam gesture images & explore dataset"),
+    ("🤖 ML Training", "Train ML model, inspect confusion matrix & status"),
 ]
 
 
@@ -112,6 +115,7 @@ def render_top_header(
     camera_opened: bool,
     fps: float = 0.0,
     has_camera_error: bool = False,
+    ml_model_ready: Optional[bool] = None,
 ) -> None:
     """Render the top glassmorphic header bar with brand and accurate camera/system status telemetry."""
     # Determine accurate status based on physical camera state
@@ -124,6 +128,12 @@ def render_top_header(
     else:
         cam_status_html = '<span class="status-pill status-pill-disconnected">○ CAMERA DISCONNECTED</span>'
 
+    ml_status_html = ""
+    if ml_model_ready is True:
+        ml_status_html = '<span class="status-pill status-pill-connected">● ML MODEL READY</span>'
+    elif ml_model_ready is False:
+        ml_status_html = '<span class="status-pill" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24;">○ ML NOT TRAINED</span>'
+
     st.markdown(
         f"""<div class="header-glass">
             <div style="display: flex; align-items: center; gap: 16px;">
@@ -135,6 +145,7 @@ def render_top_header(
             </div>
             <div class="status-pill-group">
                 {cam_status_html}
+                {ml_status_html}
                 <span class="status-pill status-pill-engine">● TFLite CPU</span>
                 <span style="font-size: 0.8rem; color: #9AAAC0; font-weight: 600;">v2.5 Pro</span>
             </div>
@@ -159,10 +170,12 @@ def render_3d_navigation_deck(current_page: str) -> None:
     """Render the 3D tactile navigation cards on the primary dashboard canvas."""
     st.markdown("##### 🧭 Studio Navigation Deck")
 
-    # Render in two rows for clean responsive presentation
+    # Render in clean rows preserving original 4 + 3 layout and adding ML studio cards below
     cols_row1 = st.columns(4)
     cols_row2 = st.columns(3)
-    all_cols = cols_row1 + cols_row2
+    extra_count = max(0, len(NAV_PAGES) - 7)
+    cols_row3 = st.columns(extra_count) if extra_count > 0 else []
+    all_cols = cols_row1 + cols_row2 + cols_row3
 
     for idx, (page_name, page_desc) in enumerate(NAV_PAGES):
         col = all_cols[idx]

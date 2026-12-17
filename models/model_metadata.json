@@ -1,0 +1,234 @@
+{
+  "algorithm": "Random Forest",
+  "trained_at": "2026-12-17 21:20:37",
+  "feature_schema": "v1_landmarks_82",
+  "n_features": 82,
+  "n_estimators": 150,
+  "test_size_requested": 0.2,
+  "test_size_actual": 0.1991,
+  "random_state": 42,
+  "total_valid_samples": 422,
+  "train_samples": 338,
+  "test_samples": 84,
+  "class_labels": [
+    "Fist",
+    "Four_Fingers",
+    "One_Finger",
+    "Open_Palm",
+    "Peace",
+    "Three_Fingers",
+    "Thumbs_Up"
+  ],
+  "class_display_names": [
+    "Fist",
+    "Four Fingers",
+    "One Finger",
+    "Open Palm",
+    "Peace / Victory",
+    "Three Fingers",
+    "Thumbs Up"
+  ],
+  "train_accuracy": 1.0,
+  "test_accuracy": 1.0,
+  "precision_weighted": 1.0,
+  "recall_weighted": 1.0,
+  "f1_weighted": 1.0,
+  "precision_macro": 1.0,
+  "recall_macro": 1.0,
+  "f1_macro": 1.0,
+  "per_class_metrics": [
+    {
+      "folder": "Fist",
+      "display_name": "Fist",
+      "canonical_label": "FIST",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 14,
+      "total_valid_samples": 68
+    },
+    {
+      "folder": "Four_Fingers",
+      "display_name": "Four Fingers",
+      "canonical_label": "FOUR FINGERS",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 10,
+      "total_valid_samples": 50
+    },
+    {
+      "folder": "One_Finger",
+      "display_name": "One Finger",
+      "canonical_label": "POINTING",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 10,
+      "total_valid_samples": 52
+    },
+    {
+      "folder": "Open_Palm",
+      "display_name": "Open Palm",
+      "canonical_label": "OPEN PALM",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 10,
+      "total_valid_samples": 51
+    },
+    {
+      "folder": "Peace",
+      "display_name": "Peace / Victory",
+      "canonical_label": "VICTORY",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 12,
+      "total_valid_samples": 62
+    },
+    {
+      "folder": "Three_Fingers",
+      "display_name": "Three Fingers",
+      "canonical_label": "THREE FINGERS",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 15,
+      "total_valid_samples": 74
+    },
+    {
+      "folder": "Thumbs_Up",
+      "display_name": "Thumbs Up",
+      "canonical_label": "THUMBS UP",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "test_support": 13,
+      "total_valid_samples": 65
+    }
+  ],
+  "confusion_matrix": [
+    [
+      14,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      12,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      15,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      13
+    ]
+  ],
+  "top_features": [
+    {
+      "feature": "dist_mid_ring_tips",
+      "importance": 0.0378
+    },
+    {
+      "feature": "dist_ring_pinky_tips",
+      "importance": 0.03532
+    },
+    {
+      "feature": "dist_idx_mid_tips",
+      "importance": 0.03493
+    },
+    {
+      "feature": "dist_wrist_lm4",
+      "importance": 0.03218
+    },
+    {
+      "feature": "dist_wrist_lm16",
+      "importance": 0.03032
+    },
+    {
+      "feature": "angle_pinky_full",
+      "importance": 0.02916
+    },
+    {
+      "feature": "lm16_dy",
+      "importance": 0.0273
+    },
+    {
+      "feature": "thumb_tip_wrist_dy",
+      "importance": 0.02676
+    },
+    {
+      "feature": "dist_wrist_lm12",
+      "importance": 0.02566
+    },
+    {
+      "feature": "lm4_dx",
+      "importance": 0.02317
+    },
+    {
+      "feature": "lm4_dy",
+      "importance": 0.02314
+    },
+    {
+      "feature": "lm3_dy",
+      "importance": 0.02304
+    }
+  ],
+  "extraction_stats": {
+    "total_images_scanned": 424,
+    "valid_samples": 422,
+    "skipped_no_hand": 2,
+    "skipped_unreadable": 0
+  },
+  "model_path": "C:\\Users\\shett\\OneDrive\\Desktop\\hand_gesture_recognition\\models\\gesture_model.joblib",
+  "model_size_kb": 391.88
+}

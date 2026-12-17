@@ -22,6 +22,8 @@ Touchless human-computer interfaces offer intuitive, sterile, and natural intera
   5. **📖 Gesture Guide & 3D Lab:** Comprehensive reference cards for all 7 gestures + interactive 360° Plotly WebGL 3D hand skeleton simulator.
   6. **⚙️ Settings:** Camera hardware device index, resolution tuning, detection/tracking thresholds, and visual overlay toggles.
   7. **ℹ️ About Project:** Pipeline architecture flowchart, engineering benchmarks, and static photo pose inspection tool.
+  8. **📸 Dataset Studio:** Webcam image collector & Dataset Explorer for saving, previewing, and pruning labeled gesture images in `dataset/<ClassName>/`.
+  9. **🤖 ML Training:** Real scikit-learn training pipeline (Random Forest, Extra Trees, RBF SVM) with 82-feature MediaPipe landmark extraction, confusion matrix, precision/recall/F1 metrics, and `models/` serialization.
 - **21-Point Landmark Tracking:** Real-time extraction of 3D anatomical joints using MediaPipe Hands.
 - **Scale-Invariant Geometry:** Distance ratios normalized against palm scale, ensuring consistent classification regardless of hand distance from the webcam.
 - **Temporal Consensus Smoother:** Rolling deque consensus window eliminates single-frame classification flickering.
@@ -64,6 +66,9 @@ hand_gesture_recognition/
 │   ├── gesture_classifier.py   # Deterministic rules, joint angles, temporal smoother
 │   ├── gesture_statistics.py   # Event tracking, FPS telemetry, CSV export
 │   ├── visualization.py        # HUD overlay, styled skeleton, bounding boxes
+│   ├── dataset_manager.py      # Structured disk image collection & explorer helpers
+│   ├── ml_pipeline.py          # 82-feature extractor, sklearn trainer, evaluator & predictor
+│   ├── ml_pages.py             # Dataset Studio & ML Training/Evaluation Streamlit pages
 │   └── utils.py                # Landmark constants, 3-point angles, distance algebra
 │
 ├── tests/                      # Automated test suite (33 passing tests)
@@ -128,6 +133,27 @@ python demo_offline.py
 streamlit run app.py
 ```
 Open your browser at: **`http://localhost:8501`**
+
+---
+
+## 🤖 Machine Learning Dataset Collection & Training Workflow
+
+In addition to the deterministic geometric classifier, **GESTURE AI Studio** includes an end-to-end supervised Machine Learning workflow:
+
+1. **Collect Labeled Images (`📸 Dataset Studio` → `Dataset Collection`):**
+   - Select a gesture class (`Fist`, `Open_Palm`, `Thumbs_Up`, `Peace`, `One_Finger`, `Three_Fingers`, `Four_Fingers`, or create a custom class).
+   - Start the collector camera and capture single frames or auto-burst batches (recommended: **200–300 images per class**, though smaller or larger datasets are supported).
+   - Images are saved directly to disk under `dataset/<ClassName>/`.
+   - Use the **Dataset Explorer** tab to view class counts, inspect thumbnails, and delete unwanted images.
+
+2. **Train & Evaluate the ML Model (`🤖 ML Training`):**
+   - Choose a classifier (**Random Forest** recommended, Extra Trees, or RBF SVM) and set the stratified train/test split ratio.
+   - Click **Train / Retrain ML Model on Dataset** to load real images from `dataset/`, extract 82 scale- and translation-invariant 3D hand landmark features with OpenCV + MediaPipe, train the model, and compute real **Training Accuracy**, **Testing Accuracy**, **Precision**, **Recall**, **F1 Score**, and **Confusion Matrix**.
+   - The trained model and evaluation metadata are saved to `models/gesture_model.joblib` and `models/model_metadata.json`.
+
+3. **Run Live ML Recognition (`📹 Live Recognition`):**
+   - Select **🤖 Trained ML Model** in the Recognition Engine bar to classify live webcam hands using your trained classifier and display real probability confidence.
+   - If no model has been trained yet, the dashboard clearly notifies you to collect a dataset and train the model first (or lets you switch to **📐 Geometric Rule-Based** mode).
 
 ---
 

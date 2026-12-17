@@ -59,6 +59,15 @@ from src.visualization import (
     draw_styled_landmarks,
     get_gesture_color,
 )
+from src.ml_pipeline import (
+    DEFAULT_MODELS_DIR,
+    get_model_mtime,
+    is_trained_model_available,
+    load_model_metadata,
+    load_trained_model,
+    predict_gesture_ml,
+)
+from src.ml_pages import render_dataset_studio_page, render_ml_training_page
 from tests.test_gesture_classifier import build_synthetic_hand
 
 # ===================== STREAMLIT CONFIGURATION =====================
@@ -133,6 +142,20 @@ def initialize_session_state() -> None:
     if "settings_smoothing_window" not in st.session_state:
         st.session_state.settings_smoothing_window = 5
 
+    # Dataset collection & ML recognition state
+    if "dataset_cam_running" not in st.session_state:
+        st.session_state.dataset_cam_running = False
+    if "dataset_cam_error" not in st.session_state:
+        st.session_state.dataset_cam_error = None
+    if "dataset_last_raw_frame" not in st.session_state:
+        st.session_state.dataset_last_raw_frame = None
+    if "dataset_last_hand_detected" not in st.session_state:
+        st.session_state.dataset_last_hand_detected = False
+    if "ml_recognition_mode" not in st.session_state:
+        st.session_state.ml_recognition_mode = (
+            "🤖 Trained ML Model" if is_trained_model_available() else "📐 Geometric Rule-Based"
+        )
+
 
 initialize_session_state()
 
@@ -146,6 +169,14 @@ def get_live_detector(max_hands: int, detection_conf: float, tracking_conf: floa
         min_detection_confidence=detection_conf,
         min_tracking_confidence=tracking_conf,
     )
+
+
+@st.cache_resource
+def get_cached_ml_model(model_mtime: float) -> Optional[Dict[str, Any]]:
+    """Load and cache the trained ML model bundle, auto-invalidating when file mtime changes."""
+    if model_mtime <= 0.0:
+        return None
+    return load_trained_model(DEFAULT_MODELS_DIR)
 
 
 def get_captured_photos() -> List[str]:
@@ -171,6 +202,8 @@ def process_single_frame(
     draw_nums: bool = False,
     show_fps: bool = True,
     proc_time: float = 0.0,
+    recognition_mode: str = "rules",
+    ml_model_bundle: Optional[Dict[str, Any]] = None,
 ) -> Tuple[np.ndarray, str, float, int, bool, float]:
     """Execute complete CV pipeline on a single frame and update session statistics."""
     hands = detector.process_frame(frame)
@@ -183,9 +216,18 @@ def process_single_frame(
         bbox = primary_hand.get("bbox")
         z_depth = float(landmarks[0][2]) if len(landmarks) > 0 else 0.0
 
-        raw_result = classify_gesture(landmarks, handedness=primary_hand.get("handedness"))
-        raw_label = raw_result["gesture"]
-        confidence = raw_result["confidence"]
+        if recognition_mode == "ml":
+            if ml_model_bundle is None:
+                raw_label = "ML MODEL MISSING"
+                confidence = 0.0
+            else:
+                raw_result = predict_gesture_ml(landmarks, ml_model_bundle)
+                raw_label = raw_result["gesture"]
+                confidence = raw_result["confidence"]
+        else:
+            raw_result = classify_gesture(landmarks, handedness=primary_hand.get("handedness"))
+            raw_label = raw_result["gesture"]
+            confidence = raw_result["confidence"]
 
         # Temporal smoothing
         stable_label, is_stable = smoother.update(raw_label)
@@ -317,12 +359,14 @@ with st.sidebar:
 # ===================== TOP HEADER BAR =====================
 
 is_cam_open = bool(st.session_state.camera is not None and st.session_state.camera.is_opened())
+ml_ready = is_trained_model_available(DEFAULT_MODELS_DIR)
 render_top_header(
     current_page=st.session_state.app_mode,
     camera_running=st.session_state.camera_running,
     camera_opened=is_cam_open,
     fps=st.session_state.statistics.get_current_fps(),
     has_camera_error=bool(st.session_state.camera_error),
+    ml_model_ready=ml_ready,
 )
 
 
@@ -353,6 +397,42 @@ with nav_bar_col:
                 if not is_cur:
                     st.session_state.app_mode = full_name
                     st.rerun()
+
+    ml_nav_cols = st.columns([1.2, 1.2, 2.2])
+    ml_nav_specs = [
+        ("📸", "Dataset Studio", "📸 Dataset Studio"),
+        ("🤖", "ML Training", "🤖 ML Training"),
+    ]
+    for m_idx, (m_icon, m_short, m_full) in enumerate(ml_nav_specs):
+        is_m_cur = (st.session_state.app_mode == m_full)
+        with ml_nav_cols[m_idx]:
+            if st.button(
+                f"{m_icon} {m_short}",
+                key=f"top_ml_nav_btn_{m_idx}",
+                type="primary" if is_m_cur else "secondary",
+                use_container_width=True,
+            ):
+                if not is_m_cur:
+                    st.session_state.app_mode = m_full
+                    st.rerun()
+    with ml_nav_cols[2]:
+        ml_meta_brief = load_model_metadata(DEFAULT_MODELS_DIR) if ml_ready else None
+        if ml_ready and ml_meta_brief:
+            st.markdown(
+                f"<div style='padding: 8px 12px; border-radius: 10px; background: rgba(34, 197, 94, 0.1); "
+                f"border: 1px solid rgba(34, 197, 94, 0.3); font-size: 0.78rem; color: #4ade80; font-weight: 700;'>"
+                f"🤖 ML Model Ready • {ml_meta_brief.get('algorithm')} ({ml_meta_brief.get('test_accuracy', 0)*100:.1f}% Acc)"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                "<div style='padding: 8px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.1); "
+                "border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.78rem; color: #fbbf24; font-weight: 700;'>"
+                "🤖 ML Model Not Trained Yet — Collect Dataset & Train"
+                "</div>",
+                unsafe_allow_html=True,
+            )
 
 with cam_bar_col:
     if not st.session_state.camera_running:
@@ -491,8 +571,57 @@ if st.session_state.app_mode == "📊 Overview":
 # ===================== PAGE 2: 📹 LIVE RECOGNITION =====================
 
 elif st.session_state.app_mode == "📹 Live Recognition":
+    if st.session_state.get("dataset_cam_running", False):
+        st.session_state.dataset_cam_running = False
+        if st.session_state.camera is not None:
+            st.session_state.camera.release()
+            st.session_state.camera = None
+
     st.markdown("### 📹 Live Recognition Workstation")
-    st.caption("Real-time camera feed with MediaPipe 3D skeletal tracking, geometric HUD, and instant capture.")
+    st.caption("Real-time camera feed with MediaPipe 3D skeletal tracking, ML / geometric classification HUD, and instant capture.")
+
+    ml_model_exists = is_trained_model_available(DEFAULT_MODELS_DIR)
+    ml_mtime = get_model_mtime(DEFAULT_MODELS_DIR)
+    ml_bundle = get_cached_ml_model(ml_mtime) if ml_model_exists else None
+    ml_meta = load_model_metadata(DEFAULT_MODELS_DIR) if ml_model_exists else None
+
+    eng_col1, eng_col2 = st.columns([1.2, 1.4], gap="medium")
+    with eng_col1:
+        engine_options = ["🤖 Trained ML Model", "📐 Geometric Rule-Based"]
+        cur_eng_idx = 0 if st.session_state.get("ml_recognition_mode", "").startswith("🤖") else 1
+        selected_engine = st.radio(
+            "Recognition Engine",
+            engine_options,
+            index=cur_eng_idx,
+            horizontal=True,
+            key="live_recognition_engine_radio",
+        )
+        if selected_engine != st.session_state.ml_recognition_mode:
+            st.session_state.ml_recognition_mode = selected_engine
+            st.session_state.smoother.reset()
+
+    active_rec_mode = "ml" if selected_engine.startswith("🤖") else "rules"
+
+    with eng_col2:
+        if ml_bundle is not None and ml_meta is not None:
+            st.success(
+                f"✅ Trained ML Model Loaded: **{ml_meta.get('algorithm')}** "
+                f"(Test Acc: **{ml_meta.get('test_accuracy', 0)*100:.1f}%**, "
+                f"Classes: **{len(ml_meta.get('class_labels', []))}**)"
+            )
+        else:
+            st.warning(
+                "⚠️ **Trained ML Model Not Found (`models/`).** "
+                "Collect gesture images in **📸 Dataset Studio** and train a classifier in **🤖 ML Training** first. "
+                "Do not expect ML predictions until a model is trained (or switch to **📐 Geometric Rule-Based**)."
+            )
+
+    if active_rec_mode == "ml" and ml_bundle is None:
+        st.error(
+            "🚫 **Trained ML Model Mode Selected, but No Model Exists Yet!** "
+            "Please collect a dataset in **📸 Dataset Studio** and train your model in **🤖 ML Training** first, "
+            "or select **📐 Geometric Rule-Based** above."
+        )
 
     col_stream, col_telemetry = st.columns([1.6, 1.0], gap="large")
 
@@ -737,6 +866,8 @@ elif st.session_state.app_mode == "📹 Live Recognition":
                         draw_nums=st.session_state.settings_show_joint_ids,
                         show_fps=st.session_state.settings_show_fps_hud,
                         proc_time=t_proc,
+                        recognition_mode=active_rec_mode,
+                        ml_model_bundle=ml_bundle,
                     )
 
                     st.session_state.last_annotated_frame = annotated_frame
@@ -1279,3 +1410,25 @@ elif st.session_state.app_mode == "ℹ️ About Project":
                     handedness=hands_found[0].get("handedness", "Right"),
                 )
                 st.plotly_chart(fig_img_3d, use_container_width=True)
+
+
+# ===================== PAGE 8: 📸 DATASET STUDIO =====================
+
+elif st.session_state.app_mode == "📸 Dataset Studio":
+    if st.session_state.camera_running:
+        st.session_state.camera_running = False
+        if st.session_state.camera is not None:
+            st.session_state.camera.release()
+            st.session_state.camera = None
+    render_dataset_studio_page()
+
+
+# ===================== PAGE 9: 🤖 ML TRAINING & EVALUATION =====================
+
+elif st.session_state.app_mode == "🤖 ML Training":
+    def _on_ml_model_updated() -> None:
+        get_cached_ml_model.clear()
+        if is_trained_model_available(DEFAULT_MODELS_DIR):
+            st.session_state.ml_recognition_mode = "🤖 Trained ML Model"
+
+    render_ml_training_page(on_model_updated=_on_ml_model_updated)
